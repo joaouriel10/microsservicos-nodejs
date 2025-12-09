@@ -1,0 +1,11 @@
+services: 
+  pg:
+    image: bitnami/postgresql:latest
+    ports:
+      - '5482:5432'
+    environment:
+      - POSTGRESQL_USER=docker
+      - POSTGRESQL_PASSWORD=docker
+      - POSTGRESQL_DATABASE=orders
+    volumes:
+      - ./docker:/docker-entrypoint-initdb.d

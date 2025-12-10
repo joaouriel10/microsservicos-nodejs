@@ -2,10 +2,38 @@ services:
   broker:
     image: rabbitmq:3-management
     ports:
-      - '5672:5672'
-      - '15672:15672'
+      - '5672:5672' # UDP
+      - '15672:15672' # UI
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.57
+    ports:
+      - '16686:16686' # UI
+      - '6831:6831/udp' # Tracers UDP
+      - '14268:14268' # Tracers HTTP
+      - '4317:4317' # OTLP gRPC
+      - '4318:4318' # OTLP HTTP
+
+  api-getway:
+    image: kong:3.9
+    environment:
+      KONG_DATABASE: "off"
+      KONG_ADMIN_LISTEN: "0.0.0.0:8001"
+      KONG_ADMIN_GUI_URI: "http://localhost:8002"
+      KONG_DECLARATIVE_CONFIG: "/kong/config.yaml"
+    extra_hosts:
+      - "host.docker.internal:host-gateway" # Kong identificar meu local como localhost dele
+    volumes: 
+      - ./docker/kong/config.yaml:/kong/config.yaml
+    ports:
+      - '8000:8000'   # Proxy (API)
+      - '8001:8001'   # API (Admin)
+      - '8002:8002'   # UI (Admin)
+      - '8443:8443'   # Proxy SSL (HTTPs)
+      - '8444:8444'   # API (Admin) (HTTPs)
+
 
 volumes:
   rabbitmq_data:

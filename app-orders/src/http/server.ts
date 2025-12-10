@@ -1,7 +1,9 @@
+import '@opentelemetry/auto-instrumentations-node/register'
+
 import { fastify } from 'fastify'
 import { z } from 'zod'
 import { serializerCompiler, validatorCompiler, type ZodTypeProvider } from 'fastify-type-provider-zod'
-import fastifyCors from '@fastify/cors'
+import { trace } from '@opentelemetry/api'
 import { schema } from '../db/schema/index.ts'
 import { db } from '../db/client.ts'
 import { randomUUID } from 'node:crypto'
@@ -11,8 +13,6 @@ const app = fastify().withTypeProvider<ZodTypeProvider>()
 
 app.setSerializerCompiler(serializerCompiler)
 app.setValidatorCompiler(validatorCompiler)
-
-app.register(fastifyCors, { origin: "*" })
 
 app.get('/health', async () => {
   return { status: 'OK' }
@@ -32,18 +32,20 @@ app.post('/orders', {
   const orderId = randomUUID();
   const customerId = 'f2214e3d-305a-4c10-a8a8-60934249500d';
 
+  await db.insert(schema.orders).values({
+    id: orderId,
+    customerId: customerId,
+    amount: amount,
+  })
+
+  trace.getActiveSpan()?.setAttribute('order_id', orderId)
+
   dispatchOrderCreated({
     orderId,
     amount,
     customer: {
       id: customerId
     }
-  })
-
-  await db.insert(schema.orders).values({
-    id: orderId,
-    customerId: customerId,
-    amount: amount,
   })
 
   return reply.status(201).send()

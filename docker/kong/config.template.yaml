@@ -3,34 +3,26 @@ _transform: true
 
 services: 
   - name: orders
-    url: http://host.docker.internal:3333
-    protocol: http
-    host: host.docker.internal
-    port: 3333
+    url: ${ORDERS_SERVICE_URL}
     path: /
-    connection_timeout: 10000
-    retries: 3
-    routes: 
+    routes:
       - name: api-orders
         protocols:
           - http
           - https
         paths:
-          - '/orders'
+          - /orders
 
   - name: invoices
-    url: http://host.docker.internal:3334
-    protocol: http
-    host: host.docker.internal
-    port: 3334
+    url: ${INVOICES_SERVICE_URL}
     path: /
-    routes: 
+    routes:
       - name: api-invoices
         protocols:
           - http
           - https
         paths:
-          - '/invoices'
+          - /invoices
 
 plugins: 
   - name: cors
